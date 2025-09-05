@@ -1,0 +1,329 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>BitAtlant — мониторинг рынков</title>
+  <style>
+:root{
+  --bg:#0b0f17;
+  --fg:#e6e9f2;
+  --muted:#b7c0d1;
+  --panel:#0e1420;
+  --stroke:#20283a;
+  --accent:#7c5cff;
+  --accent-2:#00c2ff;
+  --bybit:#f5a801;
+  --binance:#f3ba2f;
+  --bingx:#1f6fff;
+  --okx:#7b61ff;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 Inter,system-ui,Segoe UI,Roboto,Arial}
+
+.nav{position:fixed;left:0;top:0;right:0;height:60px;display:flex;align-items:center;gap:24px;padding:0 24px;background:linear-gradient(180deg,rgba(0,0,0,.6),transparent);backdrop-filter:saturate(1.2) blur(8px);z-index:50}
+.logo{font-weight:800;letter-spacing:.5px;text-decoration:none;color:var(--fg)}
+.menu a{color:var(--muted);text-decoration:none;margin:0 8px}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:12px 18px;border-radius:12px;background:#141a24;border:1px solid #1e2431;color:var(--fg);transition:transform .15s ease, box-shadow .15s}
+.btn img{height:18px}
+.btn--primary{background:linear-gradient(135deg,var(--accent),var(--accent-2));border:0}
+.btn--outline{background:transparent;border:1px solid #2a3142}
+
+.hero{position:relative;min-height:100svh;display:grid;place-items:center;overflow:hidden}
+#stars{position:absolute;inset:0;z-index:0}
+#globe3d{position:absolute;right:6vw;top:12vh;width:min(540px,45vw);height:min(540px,45vw);z-index:1;opacity:.9;pointer-events:none}
+#btc3d{position:absolute;left:6vw;bottom:8vh;width:min(420px,38vw);height:min(420px,38vw);z-index:1;opacity:.9;pointer-events:none}
+
+.hero__content{position:relative;z-index:2;text-align:center;padding:0 16px;max-width:900px}
+.hero h1{font-size:clamp(28px,4vw,56px);margin:.2em 0}
+.sub{opacity:.85;margin:.2em 0 1.2em}
+.cta-row{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin-bottom:18px}
+.exch{background:#0f1522;border:1px solid var(--stroke)}
+.exch--bybit{--glow:var(--bybit)}
+.exch--bingx{--glow:var(--bingx)}
+.exch--binance{--glow:var(--binance)}
+.exch--okx{--glow:var(--okx)}
+.exch:hover{transform:translateY(-2px); box-shadow:0 0 0 1px var(--glow), 0 0 24px color-mix(in srgb, var(--glow) 40%, transparent)}
+
+.ticker{display:flex;gap:16px;justify-content:center;align-items:center}
+.tick{background:var(--panel);border:1px solid var(--stroke);padding:8px 12px;border-radius:10px}
+.badge{margin-left:8px;padding:4px 8px;border-radius:8px;font-size:12px}
+.badge--ok{background:#14361f;color:#79ffa1}
+.badge--off{background:#3a1414;color:#ff9386}
+
+.section{padding:80px 24px;max-width:1200px;margin:0 auto}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}
+.section--cta{display:grid;place-items:center;padding:120px 24px}
+.footer{padding:40px 24px;opacity:.6}
+
+/* параллакс при скролле */
+body.scrolling #globe3d{transform:translateY(calc(var(--scrollY,0)*.15px))}
+body.scrolling #btc3d{transform:translateY(calc(var(--scrollY,0)*.25px))}
+  </style>
+</head>
+<body class="theme-dark">
+  <header class="nav">
+    <a class="logo" href="#">BitAtlant</a>
+    <nav class="menu">
+      <a href="#markets">Рынки</a>
+      <a href="#about">О продукте</a>
+      <a href="#cta" class="btn btn--outline">Начать</a>
+    </nav>
+  </header>
+
+  <section class="hero" id="hero">
+    <canvas id="stars"></canvas>
+    <div id="globe3d" aria-hidden="true"></div>
+    <div id="btc3d" aria-hidden="true"></div>
+
+    <div class="hero__content">
+      <h1>Крипторынок в реальном времени</h1>
+      <p class="sub">Цены обновляются автоматически. Космически быстро 🚀</p>
+
+      <div class="cta-row">
+        <a class="exch btn exch--bybit" href="https://www.bybit.com" target="_blank" rel="noopener" aria-label="Bybit">
+          <img src="https://upload.wikimedia.org/wikipedia/commons/4/46/Bybit_Logo.svg" alt="Bybit" /> Bybit
+        </a>
+        <a class="exch btn exch--bingx" href="https://bingx.com" target="_blank" rel="noopener" aria-label="BingX">
+          <img src="https://brandlogos.net/wp-content/uploads/2023/09/bingx-logo_brandlogos.net_yvdxg-512x512.png" alt="BingX" /> BingX
+        </a>
+        <a class="exch btn exch--binance" href="https://www.binance.com" target="_blank" rel="noopener" aria-label="Binance">
+          <img src="https://upload.wikimedia.org/wikipedia/commons/1/12/Binance_Logo.svg" alt="Binance" /> Binance
+        </a>
+        <a class="exch btn exch--okx" href="https://www.okx.com" target="_blank" rel="noopener" aria-label="OKX">
+          <img src="https://upload.wikimedia.org/wikipedia/commons/0/0a/OKX_logo.svg" alt="OKX" /> OKX
+        </a>
+      </div>
+
+      <div class="ticker" id="ticker">
+        <div class="tick"><span>BTC</span><strong id="btc">—</strong></div>
+        <div class="tick"><span>ETH</span><strong id="eth">—</strong></div>
+        <span id="net-badge" class="badge badge--ok">online</span>
+      </div>
+    </div>
+  </section>
+
+  <section id="markets" class="section">
+    <h2>Индикаторы и графики</h2>
+    <div class="grid">
+      <div class="widget" data-symbol="BINANCE:BTCUSDT"></div>
+      <div class="widget" data-symbol="BINANCE:ETHUSDT"></div>
+    </div>
+  </section>
+
+  <section id="about" class="section">
+    <h2>О продукте</h2>
+    <p>Лёгкий мониторинг, живые цены, интеграции с биржами, космический дизайн 🌌</p>
+  </section>
+
+  <section id="cta" class="section section--cta">
+    <h2>Готовы начать?</h2>
+    <a class="btn btn--primary" href="#hero">Открыть цены</a>
+  </section>
+
+  <footer class="footer">© BitAtlant, 2025</footer>
+
+  <script type="module">
+    // light star field (canvas)
+    const canvasStars = document.getElementById('stars');
+    const ctx = canvasStars.getContext('2d');
+    const stars = Array.from({length:180}, () => ({
+      x: Math.random(),
+      y: Math.random(),
+      z: Math.random(),
+      s: Math.random()*1.3+0.2,
+    }));
+    function resizeStars(){
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      canvasStars.width = innerWidth * dpr;
+      canvasStars.height = innerHeight * dpr;
+      canvasStars.style.width = innerWidth + 'px';
+      canvasStars.style.height = innerHeight + 'px';
+    }
+    function drawStars(t=0){
+      ctx.clearRect(0, 0, canvasStars.width, canvasStars.height);
+      for(const st of stars){
+        const x = (st.x * canvasStars.width + Math.sin(t/20000 + st.z*6) * 8);
+        const y = (st.y * canvasStars.height + Math.cos(t/23000 + st.z*5) * 10);
+        ctx.fillStyle = `hsla(${220 + st.z*60},100%,${70 + st.z*20}%,0.7)`;
+        ctx.beginPath();
+        const size = st.s * (canvasStars.width/innerWidth);
+        ctx.arc(x, y, size, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      requestAnimationFrame(drawStars);
+    }
+    resizeStars();
+    drawStars();
+    window.addEventListener('resize', resizeStars);
+
+    // Fetch prices
+    const btcEl = document.getElementById('btc');
+    const ethEl = document.getElementById('eth');
+    const netBadge = document.getElementById('net-badge');
+    async function fetchPrices(){
+      try{
+        const [btc, eth] = await Promise.all([
+          fetch('https://api.binance.com/api/v3/ticker/price?symbol=BTCUSDT',{cache:'no-store'}).then(r=>r.json()),
+          fetch('https://api.binance.com/api/v3/ticker/price?symbol=ETHUSDT',{cache:'no-store'}).then(r=>r.json())
+        ]);
+        btcEl.textContent = '$' + Number(btc.price).toLocaleString('en-US');
+        ethEl.textContent = '$' + Number(eth.price).toLocaleString('en-US');
+        netBadge.textContent = 'online';
+        netBadge.className = 'badge badge--ok';
+      }catch(e){
+        netBadge.textContent = 'offline';
+        netBadge.className = 'badge badge--off';
+      }
+    }
+    fetchPrices();
+    setInterval(fetchPrices, 8000);
+
+    // Lazy load TradingView widgets
+    const observer = new IntersectionObserver(entries => {
+      entries.forEach(ent => {
+        if(ent.isIntersecting){
+          const el = ent.target;
+          if(el.dataset.symbol && !el.dataset.loaded){
+            el.dataset.loaded = '1';
+            const script = document.createElement('script');
+            script.src = 'https://s3.tradingview.com/external-embedding/embed-widget-mini-symbol-overview.js';
+            script.async = true;
+            script.innerHTML = JSON.stringify({
+              symbol: el.dataset.symbol,
+              width: '100%',
+              height: 220,
+              locale: 'ru',
+              dateRange: '1D',
+              colorTheme: 'dark',
+              isTransparent: true,
+              autosize: true
+            });
+            el.appendChild(script);
+          }
+        }
+      })
+    }, {threshold:0.2});
+    document.querySelectorAll('.widget').forEach(w => observer.observe(w));
+
+    // Parallax on scroll
+    let raf;
+    window.addEventListener('scroll', () => {
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(() => {
+        document.body.style.setProperty('--scrollY', String(window.scrollY));
+        document.body.classList.add('scrolling');
+      });
+    }, {passive:true});
+
+    // Setup 3D scenes using three.js; dynamic import for performance
+    async function init3D(){
+      const THREE = await import('https://unpkg.com/three@0.160.0/build/three.module.js');
+      const {OrbitControls} = await import('https://unpkg.com/three@0.160.0/examples/jsm/controls/OrbitControls.js');
+      // Globe
+      const globeContainer = document.getElementById('globe3d');
+      if(globeContainer){
+        const scene = new THREE.Scene();
+        const camera = new THREE.PerspectiveCamera(45, globeContainer.clientWidth / globeContainer.clientHeight, 0.1, 1000);
+        camera.position.set(0,0,4.2);
+        const renderer = new THREE.WebGLRenderer({alpha:true, antialias:true});
+        renderer.setSize(globeContainer.clientWidth, globeContainer.clientHeight);
+        renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+        globeContainer.appendChild(renderer.domElement);
+        const globeGeo = new THREE.SphereGeometry(1.4,64,64);
+        const textureLoader = new THREE.TextureLoader();
+        const globeMat = new THREE.MeshStandardMaterial({
+          map: await textureLoader.loadAsync('https://unpkg.com/three-globe/example/img/earth-night.jpg'),
+          metalness:0.2,
+          roughness:0.8
+        });
+        const globe = new THREE.Mesh(globeGeo, globeMat);
+        scene.add(globe);
+        const ptsGeo = new THREE.BufferGeometry();
+        const ptsCount = 800;
+        const pos = new Float32Array(ptsCount*3);
+        for(let i=0;i<ptsCount;i++){
+          const u=Math.random(), v=Math.random();
+          const theta=2*Math.PI*u, phi=Math.acos(2*v-1);
+          const r=1.45;
+          pos[i*3]   = r*Math.sin(phi)*Math.cos(theta);
+          pos[i*3+1] = r*Math.cos(phi);
+          pos[i*3+2] = r*Math.sin(phi)*Math.sin(theta);
+        }
+        ptsGeo.setAttribute('position', new THREE.BufferAttribute(pos,3));
+        const ptsMat = new THREE.PointsMaterial({size:0.01, color:0x7c5cff, transparent:true, opacity:0.9});
+        const pts = new THREE.Points(ptsGeo, ptsMat);
+        scene.add(pts);
+        const light = new THREE.DirectionalLight(0xffffff,1.2);
+        light.position.set(5,3,5);
+        scene.add(light);
+        scene.add(new THREE.AmbientLight(0x404060,0.8));
+        const controls = new OrbitControls(camera, renderer.domElement);
+        controls.enableZoom = false;
+        controls.enablePan = false;
+        controls.autoRotate = true;
+        controls.autoRotateSpeed = 0.6;
+        const animateGlobe = () => {
+          controls.update();
+          renderer.render(scene, camera);
+          requestAnimationFrame(animateGlobe);
+        };
+        animateGlobe();
+        window.addEventListener('resize', () => {
+          const w = globeContainer.clientWidth;
+          const h = globeContainer.clientHeight;
+          renderer.setSize(w, h);
+          camera.aspect = w/h;
+          camera.updateProjectionMatrix();
+        });
+      }
+      // BTC coin
+      const coinContainer = document.getElementById('btc3d');
+      if(coinContainer){
+        const scene = new THREE.Scene();
+        const camera = new THREE.PerspectiveCamera(45, coinContainer.clientWidth / coinContainer.clientHeight, 0.1, 1000);
+        camera.position.set(0,0,3.5);
+        const renderer = new THREE.WebGLRenderer({alpha:true, antialias:true});
+        renderer.setSize(coinContainer.clientWidth, coinContainer.clientHeight);
+        renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+        coinContainer.appendChild(renderer.domElement);
+        const textureLoader = new THREE.TextureLoader();
+        const btcTex = await textureLoader.loadAsync('https://upload.wikimedia.org/wikipedia/commons/4/46/Bitcoin.svg');
+        const coin = new THREE.Mesh(
+          new THREE.CylinderGeometry(1,1,0.15,64),
+          [
+            new THREE.MeshStandardMaterial({color:0xf7931a}),
+            new THREE.MeshStandardMaterial({color:0xf7931a}),
+            new THREE.MeshStandardMaterial({map:btcTex, metalness:0.1, roughness:0.7})
+          ]
+        );
+        coin.rotation.x = 0.8;
+        coin.rotation.y = 0.2;
+        scene.add(coin);
+        const light2 = new THREE.PointLight(0xffffff,1.3);
+        light2.position.set(2,2,3);
+        scene.add(light2);
+        scene.add(new THREE.AmbientLight(0x404040,0.7));
+        let time = 0;
+        const animateCoin = () => {
+          time += 0.01;
+          coin.rotation.y += 0.01;
+          coin.position.y = Math.sin(time) * 0.1;
+          renderer.render(scene, camera);
+          requestAnimationFrame(animateCoin);
+        };
+        animateCoin();
+        window.addEventListener('resize', () => {
+          const w = coinContainer.clientWidth;
+          const h = coinContainer.clientHeight;
+          renderer.setSize(w, h);
+          camera.aspect = w/h;
+          camera.updateProjectionMatrix();
+        });
+      }
+    }
+    init3D();
+  </script>
+</body>
+</html>
